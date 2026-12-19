@@ -1,0 +1,212 @@
+{
+  "system": "MySQL Cluster (NDB)",
+  "key": "ndb",
+  "facts": {
+    "version": "8.0.32-cluster"
+  },
+  "axes": {
+    "К2": {
+      "code": "N",
+      "evidence": "движок NDBCLUSTER в ядре сервера (Clustered, fault-tolerant tables); SQL-узлы подключены к управляющему узлу (ndb_connectstring = ndb-mgmd:1186); оба SQL-узла видят таблицу bench (строк: [200, 200])"
+    },
+    "К3": {
+      "code": "sync-cluster",
+      "evidence": "в конфигурации кластера NoOfReplicas = 2 (каждая строка синхронно на двух узлах данных); узлы данных: 2 STARTED, 3 STARTED; поведение проверено сценариями отказов"
+    },
+    "К4": {
+      "code": null,
+      "evidence": "глобального порядка транзакций нет по построению; кодом не проверяется"
+    },
+    "К5": {
+      "code": "snapshot",
+      "evidence": "умолчание сервера — REPEATABLE-READ; write-skew: аномалия допущена: обе транзакции зафиксированы, сумма на счетах 0 из 200"
+    },
+    "К6": {
+      "code": "in-memory-disk",
+      "evidence": "движок NDBCLUSTER: Clustered, fault-tolerant tables; данные в памяти узлов данных (ndbinfo.memoryusage: ((2, 'Data memory', Decimal('1081344'), Decimal('33'), Decimal('84148224'), Decimal('2568')), (2, 'Long message buffer', Decimal('41472'), Decimal('162'), Decimal('67108864'), Decimal('262144'))))"
+    },
+    "К7": {
+      "code": "mysql",
+      "evidence": "подключение по протоколу MySQL; VERSION() = '8.0.32-cluster'"
+    }
+  },
+  "faults": [
+    {
+      "name": "data_node_down",
+      "title": "отказ одного узла данных из двух",
+      "crash": [
+        "ndb-2"
+      ],
+      "revive": [
+        "ndb-2"
+      ],
+      "baseline": {
+        "seconds": 12.0,
+        "ops": 74734,
+        "ops_per_s": 6227.8,
+        "read": {
+          "total": 37369,
+          "ok": 37369,
+          "pct": 100.0,
+          "p50_ms": 0.45,
+          "p99_ms": 1.56
+        },
+        "write": {
+          "total": 37365,
+          "ok": 37365,
+          "pct": 100.0,
+          "p50_ms": 0.71,
+          "p99_ms": 1.85
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "fault": {
+        "seconds": 30.0,
+        "ops": 237942,
+        "ops_per_s": 7930.5,
+        "read": {
+          "total": 118970,
+          "ok": 118970,
+          "pct": 100.0,
+          "p50_ms": 0.4,
+          "p99_ms": 1.49
+        },
+        "write": {
+          "total": 118972,
+          "ok": 118972,
+          "pct": 100.0,
+          "p50_ms": 0.48,
+          "p99_ms": 1.7
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "recovery": {
+        "seconds": 45.0,
+        "ops": 295926,
+        "ops_per_s": 6575.8,
+        "read": {
+          "total": 147963,
+          "ok": 147963,
+          "pct": 100.0,
+          "p50_ms": 0.43,
+          "p99_ms": 1.43
+        },
+        "write": {
+          "total": 147963,
+          "ok": 147963,
+          "pct": 100.0,
+          "p50_ms": 0.69,
+          "p99_ms": 1.77
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "unavailability_s": 0.21,
+      "recovered_during_fault": true,
+      "rto_read_s": 0.0,
+      "rto_write_s": 0.0
+    },
+    {
+      "name": "data_nodes_down",
+      "title": "отказ обоих узлов данных",
+      "crash": [
+        "ndb-1",
+        "ndb-2"
+      ],
+      "revive": [
+        "ndb-1",
+        "ndb-2"
+      ],
+      "baseline": {
+        "seconds": 12.0,
+        "ops": 75702,
+        "ops_per_s": 6307.9,
+        "read": {
+          "total": 37853,
+          "ok": 37853,
+          "pct": 100.0,
+          "p50_ms": 0.46,
+          "p99_ms": 1.46
+        },
+        "write": {
+          "total": 37849,
+          "ok": 37849,
+          "pct": 100.0,
+          "p50_ms": 0.72,
+          "p99_ms": 1.75
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "fault": {
+        "seconds": 30.0,
+        "ops": 12371,
+        "ops_per_s": 412.3,
+        "read": {
+          "total": 6186,
+          "ok": 0,
+          "pct": 0.0,
+          "p50_ms": null,
+          "p99_ms": null
+        },
+        "write": {
+          "total": 6185,
+          "ok": 0,
+          "pct": 0.0,
+          "p50_ms": null,
+          "p99_ms": null
+        },
+        "errors": {
+          "other": 12371
+        },
+        "error_samples": {
+          "other": [
+            "(1296, \"Got error 4009 'Cluster Failure' from NDBCLUSTER\")"
+          ]
+        }
+      },
+      "recovery": {
+        "seconds": 45.0,
+        "ops": 4508,
+        "ops_per_s": 100.2,
+        "read": {
+          "total": 2253,
+          "ok": 0,
+          "pct": 0.0,
+          "p50_ms": null,
+          "p99_ms": null
+        },
+        "write": {
+          "total": 2255,
+          "ok": 0,
+          "pct": 0.0,
+          "p50_ms": null,
+          "p99_ms": null
+        },
+        "errors": {
+          "other": 2678,
+          "conn": 1830
+        },
+        "error_samples": {
+          "other": [
+            "(1296, \"Got error 4009 'Cluster Failure' from NDBCLUSTER\")",
+            "(1146, \"Table 'test.bench' doesn't exist\")"
+          ],
+          "conn": [
+            "(1045, \"Access denied for user 'root'@'_gateway' (using password: YES)\")"
+          ]
+        }
+      },
+      "unavailability_s": null,
+      "recovered_during_fault": false,
+      "rto_read_s": null,
+      "rto_write_s": null
+    }
+  ],
+  "notes": [
+    "после сценария «отказ обоих узлов данных» стенд не восстановился: не дождались: готовность стенда MySQL Cluster (NDB) за 240 с (None)"
+  ],
+  "seconds": 452
+}

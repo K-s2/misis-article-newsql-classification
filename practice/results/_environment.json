@@ -1,0 +1,6 @@
+{
+  "memory_gb": 7.7,
+  "cpus": "10",
+  "os": "Docker Desktop",
+  "machine": "arm64"
+}

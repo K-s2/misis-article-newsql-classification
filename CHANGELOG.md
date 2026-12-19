@@ -2,6 +2,10 @@
 
 Формат близкий к [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+- Добавлен практикум `practice/`: пять СУБД из таблицы профилей (CockroachDB, YugabyteDB, TiDB, PostgreSQL + Citus, MySQL Cluster) поднимаются в Docker, значения признаков К2–К7 и сценарии отказов проверяются кодом; отчёт — `practice/REPORT.md`. Текст статьи не менялся.
+
 ## 1.2 — 2026-12-10
 
 - Второй автор: научный руководитель А.~В.~Соловьев (Институт системного анализа РАН).

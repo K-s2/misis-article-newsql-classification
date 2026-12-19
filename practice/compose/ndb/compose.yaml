@@ -1,0 +1,109 @@
+# MySQL Cluster (NDB): управляющий узел, два узла данных (ndbd), два SQL-узла (mysqld).
+# Образ только для amd64 — на Apple Silicon работает через эмуляцию, стенд медленнее остальных.
+# Порты опубликованы только на 127.0.0.1.
+name: lab-ndb
+
+x-ndb: &ndb
+  image: mysql/mysql-cluster:8.0.32
+  platform: linux/amd64
+  user: mysql
+  entrypoint: ["ndbd"]
+  command: ["-c", "ndb-mgmd:1186"]
+  working_dir: /tmp          # журналы ndbd пишутся в рабочий каталог
+  healthcheck:
+    disable: true             # встроенная проверка образа — для mysqld, не для ndbd
+  tmpfs:
+    - /var/lib/mysql-cluster-data:uid=27,gid=27,mode=0700   # каталог данных узла NDB
+  mem_limit: 800m
+  stop_grace_period: 1s
+  depends_on:
+    - ndb-mgmd
+
+services:
+  ndb-mgmd:
+    networks:
+      ndb:
+        ipv4_address: 172.28.0.2
+    image: mysql/mysql-cluster:8.0.32
+    platform: linux/amd64
+    user: mysql
+    entrypoint: ["ndb_mgmd"]
+    hostname: ndb-mgmd
+    healthcheck:
+      disable: true
+    command: ["-f", "/etc/mysql-cluster/config.ini", "--configdir=/tmp",
+             "--ndb-nodeid=1", "--nodaemon"]   # иначе сервер уходит в фон, и контейнер завершается
+    working_dir: /tmp
+    volumes:
+      - ./config.ini:/etc/mysql-cluster/config.ini:ro
+    mem_limit: 300m
+
+  ndb-1:
+    networks:
+      ndb:
+        ipv4_address: 172.28.0.3
+    <<: *ndb
+    hostname: ndb-1
+    command: ["-c", "ndb-mgmd:1186", "--ndb-nodeid=2", "--nodaemon"]
+
+  ndb-2:
+    networks:
+      ndb:
+        ipv4_address: 172.28.0.4
+    <<: *ndb
+    hostname: ndb-2
+    command: ["-c", "ndb-mgmd:1186", "--ndb-nodeid=3", "--nodaemon"]
+
+  ndb-sql-1:
+    networks:
+      ndb:
+        ipv4_address: 172.28.0.5
+    image: mysql/mysql-cluster:8.0.32
+    platform: linux/amd64
+    command: >-
+      mysqld --ndbcluster --ndb-connectstring=ndb-mgmd:1186
+      --ndb-wait-connected=60 --ndb-wait-setup=60
+      --server-id=1 --log-bin --binlog-format=ROW
+    environment:
+      MYSQL_ROOT_PASSWORD: ndb
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: test
+    ports:
+      - "127.0.0.1:23306:3306"
+    depends_on:
+      - ndb-mgmd
+      - ndb-1
+      - ndb-2
+    mem_limit: 700m
+
+  ndb-sql-2:
+    networks:
+      ndb:
+        ipv4_address: 172.28.0.6
+    image: mysql/mysql-cluster:8.0.32
+    platform: linux/amd64
+    command: >-
+      mysqld --ndbcluster --ndb-connectstring=ndb-mgmd:1186
+      --ndb-wait-connected=60 --ndb-wait-setup=60
+      --server-id=2 --log-bin --binlog-format=ROW
+    environment:
+      MYSQL_ROOT_PASSWORD: ndb
+      # таблицы привилегий у SQL-узлов общие: root@'%' уже создан первым узлом
+      MYSQL_ROOT_HOST: "127.0.0.1"
+      MYSQL_DATABASE: test
+    ports:
+      - "127.0.0.1:23307:3306"
+    depends_on:
+      - ndb-mgmd
+      - ndb-1
+      - ndb-2
+    mem_limit: 700m
+
+# Статические адреса: управляющему узлу нужны имена хостов узлов данных из config.ini
+# уже на старте, а имена остановленных контейнеров Docker не разрешает.
+networks:
+  ndb:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

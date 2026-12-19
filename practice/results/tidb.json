@@ -1,0 +1,293 @@
+{
+  "system": "TiDB",
+  "key": "tidb",
+  "facts": {
+    "version": "8.0.11-TiDB-v7.5.6"
+  },
+  "axes": {
+    "К2": {
+      "code": "N",
+      "evidence": "роли узлов кластера: pd — 1, tidb — 2, tikv — 3; обе SQL-ноды равноправны, таблица bench отвечает через каждую (строк: [200, 200])"
+    },
+    "К3": {
+      "code": "partition-consensus",
+      "evidence": "TIKV_REGION_PEERS: у региона 24 таблицы bench три реплики на хранилищах [1, 2, 5], лидер — хранилище 1"
+    },
+    "К4": {
+      "code": "tso",
+      "evidence": "@@tidb_current_ts = 471248736545144834: физическое время 2026-12-19 09:07:46 UTC + логический счётчик 2; метку выдаёт PD"
+    },
+    "К5": {
+      "code": "snapshot",
+      "evidence": "умолчание сервера — REPEATABLE-READ; write-skew: аномалия допущена: обе транзакции зафиксированы, сумма на счетах 0 из 200"
+    },
+    "К6": {
+      "code": "lsm",
+      "evidence": "конфигурация TiKV: rocksdb.max-background-jobs = 9, storage.engine = raft-kv (RocksDB, LSM); узлов TiFlash (колоночные реплики) в стенде: 0"
+    },
+    "К7": {
+      "code": "mysql",
+      "evidence": "подключение по протоколу MySQL; VERSION() = '8.0.11-TiDB-v7.5.6'"
+    }
+  },
+  "faults": [
+    {
+      "name": "minority_down",
+      "title": "отказ одного хранилища TiKV из трёх",
+      "crash": [
+        "tikv-2"
+      ],
+      "revive": [
+        "tikv-2"
+      ],
+      "baseline": {
+        "seconds": 12.0,
+        "ops": 43232,
+        "ops_per_s": 3602.6,
+        "read": {
+          "total": 21617,
+          "ok": 21617,
+          "pct": 100.0,
+          "p50_ms": 0.57,
+          "p99_ms": 1.38
+        },
+        "write": {
+          "total": 21615,
+          "ok": 21615,
+          "pct": 100.0,
+          "p50_ms": 1.53,
+          "p99_ms": 3.05
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "fault": {
+        "seconds": 30.0,
+        "ops": 114900,
+        "ops_per_s": 3829.9,
+        "read": {
+          "total": 57449,
+          "ok": 57449,
+          "pct": 100.0,
+          "p50_ms": 0.55,
+          "p99_ms": 1.34
+        },
+        "write": {
+          "total": 57451,
+          "ok": 57451,
+          "pct": 100.0,
+          "p50_ms": 1.42,
+          "p99_ms": 2.83
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "recovery": {
+        "seconds": 45.0,
+        "ops": 150275,
+        "ops_per_s": 3339.4,
+        "read": {
+          "total": 75139,
+          "ok": 75139,
+          "pct": 100.0,
+          "p50_ms": 0.62,
+          "p99_ms": 1.41
+        },
+        "write": {
+          "total": 75136,
+          "ok": 75136,
+          "pct": 100.0,
+          "p50_ms": 1.64,
+          "p99_ms": 3.5
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "unavailability_s": 0.45,
+      "recovered_during_fault": true,
+      "rto_read_s": 0.0,
+      "rto_write_s": 0.0
+    },
+    {
+      "name": "majority_down",
+      "title": "отказ двух хранилищ TiKV из трёх",
+      "crash": [
+        "tikv-2",
+        "tikv-3"
+      ],
+      "revive": [
+        "tikv-2",
+        "tikv-3"
+      ],
+      "baseline": {
+        "seconds": 12.0,
+        "ops": 41233,
+        "ops_per_s": 3436.1,
+        "read": {
+          "total": 20618,
+          "ok": 20618,
+          "pct": 100.0,
+          "p50_ms": 0.6,
+          "p99_ms": 1.35
+        },
+        "write": {
+          "total": 20615,
+          "ok": 20615,
+          "pct": 100.0,
+          "p50_ms": 1.61,
+          "p99_ms": 3.09
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "fault": {
+        "seconds": 30.0,
+        "ops": 20,
+        "ops_per_s": 0.7,
+        "read": {
+          "total": 8,
+          "ok": 0,
+          "pct": 0.0,
+          "p50_ms": null,
+          "p99_ms": null
+        },
+        "write": {
+          "total": 12,
+          "ok": 0,
+          "pct": 0.0,
+          "p50_ms": null,
+          "p99_ms": null
+        },
+        "errors": {
+          "conn": 20
+        },
+        "error_samples": {
+          "conn": [
+            "(2013, 'Lost connection to MySQL server during query (timed out)')"
+          ]
+        }
+      },
+      "recovery": {
+        "seconds": 45.0,
+        "ops": 102661,
+        "ops_per_s": 2281.3,
+        "read": {
+          "total": 51329,
+          "ok": 51325,
+          "pct": 100.0,
+          "p50_ms": 0.6,
+          "p99_ms": 1.36
+        },
+        "write": {
+          "total": 51332,
+          "ok": 51324,
+          "pct": 100.0,
+          "p50_ms": 1.62,
+          "p99_ms": 3.19
+        },
+        "errors": {
+          "conn": 12
+        },
+        "error_samples": {
+          "conn": [
+            "(2013, 'Lost connection to MySQL server during query (timed out)')"
+          ]
+        }
+      },
+      "unavailability_s": null,
+      "recovered_during_fault": false,
+      "rto_read_s": 15.03,
+      "rto_write_s": 15.04
+    },
+    {
+      "name": "tso_down",
+      "title": "отказ PD — службы меток времени",
+      "crash": [
+        "pd"
+      ],
+      "revive": [
+        "pd"
+      ],
+      "baseline": {
+        "seconds": 12.0,
+        "ops": 41415,
+        "ops_per_s": 3451.2,
+        "read": {
+          "total": 20708,
+          "ok": 20708,
+          "pct": 100.0,
+          "p50_ms": 0.6,
+          "p99_ms": 1.33
+        },
+        "write": {
+          "total": 20707,
+          "ok": 20707,
+          "pct": 100.0,
+          "p50_ms": 1.61,
+          "p99_ms": 3.1
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "fault": {
+        "seconds": 30.0,
+        "ops": 40,
+        "ops_per_s": 1.3,
+        "read": {
+          "total": 20,
+          "ok": 20,
+          "pct": 100.0,
+          "p50_ms": 20.25,
+          "p99_ms": 29.85
+        },
+        "write": {
+          "total": 20,
+          "ok": 0,
+          "pct": 0.0,
+          "p50_ms": null,
+          "p99_ms": null
+        },
+        "errors": {
+          "conn": 20
+        },
+        "error_samples": {
+          "conn": [
+            "(2013, 'Lost connection to MySQL server during query (timed out)')"
+          ]
+        }
+      },
+      "recovery": {
+        "seconds": 45.0,
+        "ops": 107671,
+        "ops_per_s": 2392.7,
+        "read": {
+          "total": 53835,
+          "ok": 53835,
+          "pct": 100.0,
+          "p50_ms": 0.6,
+          "p99_ms": 1.36
+        },
+        "write": {
+          "total": 53836,
+          "ok": 53824,
+          "pct": 100.0,
+          "p50_ms": 1.61,
+          "p99_ms": 3.09
+        },
+        "errors": {
+          "conn": 12
+        },
+        "error_samples": {
+          "conn": [
+            "(2013, 'Lost connection to MySQL server during query (timed out)')"
+          ]
+        }
+      },
+      "unavailability_s": 5.17,
+      "recovered_during_fault": true,
+      "rto_read_s": 0.13,
+      "rto_write_s": 13.68
+    }
+  ],
+  "seconds": 282
+}

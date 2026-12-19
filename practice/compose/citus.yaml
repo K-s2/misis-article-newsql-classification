@@ -1,0 +1,30 @@
+# PostgreSQL + Citus: координатор и два воркера. Распределённость живет в расширении
+# и на координаторе (уровень M по классификации статьи), воркеры — обычные PostgreSQL.
+# Порты опубликованы только на 127.0.0.1.
+name: lab-citus
+
+x-pg: &pg
+  image: citusdata/citus:15.0-alpine
+  environment:
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: citus
+    POSTGRES_DB: postgres
+    # доверие внутри закрытой сети стенда: координатор ходит к воркерам без пароля
+    POSTGRES_HOST_AUTH_METHOD: trust
+  mem_limit: 600m
+
+services:
+  citus-coordinator:
+    <<: *pg
+    ports:
+      - "127.0.0.1:25432:5432"
+
+  citus-worker-1:
+    <<: *pg
+    ports:
+      - "127.0.0.1:25433:5432"
+
+  citus-worker-2:
+    <<: *pg
+    ports:
+      - "127.0.0.1:25434:5432"

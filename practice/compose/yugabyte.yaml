@@ -1,0 +1,44 @@
+# YugabyteDB: три ноды yugabyted (master + tserver в каждой), фактор репликации 3.
+# yugabyted слушает адрес из --advertise_address, поэтому нодам заданы имена хостов.
+# Порты опубликованы только на 127.0.0.1.
+name: lab-yugabyte
+
+x-node: &node
+  image: yugabytedb/yugabyte:2026.1.3.3-b3
+  command: >-
+    bin/yugabyted start --background=false
+    --base_dir=/home/yugabyte/yb-data --advertise_address=yb-1
+  mem_limit: 1500m
+  stop_grace_period: 1s
+  environment:
+    # без «callhome» — узел не отправляет телеметрию разработки на серверы Yugabyte
+    YB_DISABLE_CALLHOME: "true"
+
+services:
+  yb-1:
+    <<: *node
+    hostname: yb-1
+    ports:
+      - "127.0.0.1:25433:5433"
+      - "127.0.0.1:27000:7000"
+      - "127.0.0.1:29001:9000"
+
+  yb-2:
+    <<: *node
+    hostname: yb-2
+    command: >-
+      bin/yugabyted start --background=false
+      --base_dir=/home/yugabyte/yb-data --advertise_address=yb-2 --join=yb-1
+    ports:
+      - "127.0.0.1:25434:5433"
+      - "127.0.0.1:29002:9000"
+
+  yb-3:
+    <<: *node
+    hostname: yb-3
+    command: >-
+      bin/yugabyted start --background=false
+      --base_dir=/home/yugabyte/yb-data --advertise_address=yb-3 --join=yb-1
+    ports:
+      - "127.0.0.1:25435:5433"
+      - "127.0.0.1:29003:9000"

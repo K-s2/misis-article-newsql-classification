@@ -1,0 +1,43 @@
+# CockroachDB: три узла, незащищённый режим, данные в анонимных томах (после `down -v` ничего не остаётся).
+# Порты опубликованы только на 127.0.0.1.
+name: lab-crdb
+
+x-node: &node
+  image: cockroachdb/cockroach:v26.4.3
+  mem_limit: 1500m
+  stop_grace_period: 1s
+
+services:
+  crdb-1:
+    <<: *node
+    command: >-
+      start --insecure
+      --listen-addr=0.0.0.0:26257 --http-addr=0.0.0.0:8080
+      --advertise-addr=crdb-1:26257 --locality=rack=1
+      --join=crdb-1:26257,crdb-2:26257,crdb-3:26257
+      --cache=256MiB --max-sql-memory=256MiB
+    ports:
+      - "127.0.0.1:26257:26257"
+      - "127.0.0.1:8080:8080"
+
+  crdb-2:
+    <<: *node
+    command: >-
+      start --insecure
+      --listen-addr=0.0.0.0:26257 --http-addr=0.0.0.0:8080
+      --advertise-addr=crdb-2:26257 --locality=rack=2
+      --join=crdb-1:26257,crdb-2:26257,crdb-3:26257
+      --cache=256MiB --max-sql-memory=256MiB
+    ports:
+      - "127.0.0.1:26258:26257"
+
+  crdb-3:
+    <<: *node
+    command: >-
+      start --insecure
+      --listen-addr=0.0.0.0:26257 --http-addr=0.0.0.0:8080
+      --advertise-addr=crdb-3:26257 --locality=rack=3
+      --join=crdb-1:26257,crdb-2:26257,crdb-3:26257
+      --cache=256MiB --max-sql-memory=256MiB
+    ports:
+      - "127.0.0.1:26259:26257"

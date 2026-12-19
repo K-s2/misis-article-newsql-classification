@@ -1,0 +1,209 @@
+{
+  "system": "CockroachDB",
+  "key": "cockroachdb",
+  "facts": {
+    "version": "CockroachDB CCL v26.4.3 (aarch64-unknown-linux-gnu, built 2026/12/09 12:22:29, go1.26.11)"
+  },
+  "axes": {
+    "К2": {
+      "code": "N",
+      "evidence": "три равноправные ноды (crdb-1:26257, crdb-2:26257, crdb-3:26257); таблица bench отвечает через каждую, строк: [200, 200, 200]"
+    },
+    "К3": {
+      "code": "partition-consensus",
+      "evidence": "SHOW RANGES FROM TABLE bench: реплики диапазона на нодах [1, 2, 3] (rack=1, rack=2, rack=3), голосующих 3, leaseholder — нода 1"
+    },
+    "К4": {
+      "code": "hlc",
+      "evidence": "cluster_logical_timestamp() = 1797670616665820753: физическое время 2026-12-19 08:56:56 UTC + логический счётчик 820753"
+    },
+    "К5": {
+      "code": "serializable",
+      "evidence": "умолчание сервера — serializable; write-skew: аномалия предотвращена: отменена сервером: restart transaction: TransactionRetryWithProtoRefreshError: TransactionRetryError: retry txn (RETRY_SERIALIZABLE): \"sql txn\" meta={id=06c749"
+    },
+    "К6": {
+      "code": "lsm",
+      "evidence": "`cockroach debug`: compact                     compact the sstables in a store; pebble                      run a Pebble introspection tool command"
+    },
+    "К7": {
+      "code": "postgresql",
+      "evidence": "подключение по протоколу PostgreSQL; version() = 'CockroachDB CCL v26.4.3 (aarch64-unknown-linux-gnu, built 2026/12/09 12:22:29, go1.26.11)'"
+    }
+  },
+  "faults": [
+    {
+      "name": "minority_down",
+      "title": "отказ одной ноды из трёх",
+      "crash": [
+        "crdb-2"
+      ],
+      "revive": [
+        "crdb-2"
+      ],
+      "baseline": {
+        "seconds": 12.0,
+        "ops": 32702,
+        "ops_per_s": 2723.2,
+        "read": {
+          "total": 16353,
+          "ok": 16353,
+          "pct": 100.0,
+          "p50_ms": 0.39,
+          "p99_ms": 1.44
+        },
+        "write": {
+          "total": 16349,
+          "ok": 16349,
+          "pct": 100.0,
+          "p50_ms": 2.25,
+          "p99_ms": 4.99
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "fault": {
+        "seconds": 30.0,
+        "ops": 86184,
+        "ops_per_s": 2872.8,
+        "read": {
+          "total": 43092,
+          "ok": 43092,
+          "pct": 100.0,
+          "p50_ms": 0.37,
+          "p99_ms": 1.45
+        },
+        "write": {
+          "total": 43092,
+          "ok": 43092,
+          "pct": 100.0,
+          "p50_ms": 2.17,
+          "p99_ms": 4.7
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "recovery": {
+        "seconds": 45.0,
+        "ops": 115467,
+        "ops_per_s": 2565.9,
+        "read": {
+          "total": 57734,
+          "ok": 57734,
+          "pct": 100.0,
+          "p50_ms": 0.41,
+          "p99_ms": 1.53
+        },
+        "write": {
+          "total": 57733,
+          "ok": 57733,
+          "pct": 100.0,
+          "p50_ms": 2.51,
+          "p99_ms": 5.48
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "unavailability_s": 0.63,
+      "recovered_during_fault": true,
+      "rto_read_s": 0.0,
+      "rto_write_s": 0.0
+    },
+    {
+      "name": "majority_down",
+      "title": "отказ двух нод из трёх",
+      "crash": [
+        "crdb-2",
+        "crdb-3"
+      ],
+      "revive": [
+        "crdb-2",
+        "crdb-3"
+      ],
+      "baseline": {
+        "seconds": 12.0,
+        "ops": 10724,
+        "ops_per_s": 893.1,
+        "read": {
+          "total": 5364,
+          "ok": 5364,
+          "pct": 100.0,
+          "p50_ms": 0.34,
+          "p99_ms": 2.94
+        },
+        "write": {
+          "total": 5360,
+          "ok": 5360,
+          "pct": 100.0,
+          "p50_ms": 8.52,
+          "p99_ms": 14.14
+        },
+        "errors": {},
+        "error_samples": {}
+      },
+      "fault": {
+        "seconds": 30.0,
+        "ops": 108,
+        "ops_per_s": 3.6,
+        "read": {
+          "total": 52,
+          "ok": 0,
+          "pct": 0.0,
+          "p50_ms": null,
+          "p99_ms": null
+        },
+        "write": {
+          "total": 56,
+          "ok": 0,
+          "pct": 0.0,
+          "p50_ms": null,
+          "p99_ms": null
+        },
+        "errors": {
+          "unavailable": 36,
+          "conn": 72
+        },
+        "error_samples": {
+          "unavailable": [
+            "query execution canceled due to statement timeout"
+          ],
+          "conn": [
+            "connection failed: connection to server at \"127.0.0.1\", port 26258 failed: Connection refused",
+            "connection failed: connection to server at \"127.0.0.1\", port 26259 failed: Connection refused"
+          ]
+        }
+      },
+      "recovery": {
+        "seconds": 45.0,
+        "ops": 109767,
+        "ops_per_s": 2439.3,
+        "read": {
+          "total": 54885,
+          "ok": 54881,
+          "pct": 100.0,
+          "p50_ms": 0.46,
+          "p99_ms": 1.53
+        },
+        "write": {
+          "total": 54882,
+          "ok": 54882,
+          "pct": 100.0,
+          "p50_ms": 2.44,
+          "p99_ms": 5.3
+        },
+        "errors": {
+          "unavailable": 4
+        },
+        "error_samples": {
+          "unavailable": [
+            "query execution canceled due to statement timeout"
+          ]
+        }
+      },
+      "unavailability_s": null,
+      "recovered_during_fault": false,
+      "rto_read_s": 1.61,
+      "rto_write_s": 1.61
+    }
+  ],
+  "seconds": 188
+}

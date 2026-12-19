@@ -43,3 +43,4 @@ xelatex article.tex && xelatex article.tex
 | `Makefile` | `make article`, `make clean` |
 | `.github/workflows/build.yml` | CI: проверка шрифтов, сборка PDF, артефакт |
 | `CHANGELOG.md` | версии статьи |
+| `practice/` | практикум: стенды СУБД из таблицы профилей в Docker, проверка значений признаков и сценариев отказов кодом (см. [practice/README.md](practice/README.md) и [practice/REPORT.md](practice/REPORT.md)) |

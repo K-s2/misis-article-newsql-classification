@@ -1,0 +1,79 @@
+{
+  "source": "article.tex (v1.2), таблица «Архитектурные профили распределённых SQL-СУБД»",
+  "axes": {
+    "К1": {"title": "Генезис распределённости", "values": {"Э": "эволюционный", "Р": "революционный"}},
+    "К2": {"title": "Уровень реализации распределённости", "values": {"M": "middleware/прокси", "N": "нативно в ядре", "S": "общий уровень хранения"}},
+    "К3": {"title": "Механизм консенсуса", "values": {"partition-consensus": "консенсус по партициям (Raft/Paxos)", "quorum-storage": "кворумное хранение", "sync-cluster": "синхронная кластерная репликация", "2pc-shards": "2PC + репликация шардов", "k-safety": "k-safety партиций"}},
+    "К4": {"title": "Глобальный порядок транзакций", "values": {"none": "нет (координатор)", "truetime": "TrueTime", "hlc": "гибридные логические часы (HLC)", "tso": "служба меток времени (TSO)", "partitions": "порядок по партициям"}},
+    "К5": {"title": "Изоляция по умолчанию", "values": {"read-committed": "read committed", "repeatable-read": "repeatable read", "snapshot": "snapshot", "serializable": "serializable"}},
+    "К6": {"title": "Движок хранения", "values": {"btree-heap": "B-tree/heap", "lsm": "LSM", "lsm-columnar": "LSM + колонки", "in-memory": "in-memory", "in-memory-disk": "in-memory + диск", "log-structured": "log-structured", "distributed-fs": "таблетки на распределённой ФС"}},
+    "К7": {"title": "Интерфейсная совместимость", "values": {"postgresql": "PostgreSQL-протокол", "mysql": "MySQL-протокол", "own": "собственный диалект", "multi": "несколько протоколов"}}
+  },
+  "systems": {
+    "cockroachdb": {
+      "name": "CockroachDB",
+      "codes": {"К1": "Р", "К2": "N", "К3": "partition-consensus", "К4": "hlc", "К5": "serializable", "К6": "lsm", "К7": "postgresql"},
+      "table": ["Р", "N", "Raft по диапазонам", "HLC", "serializable", "LSM (Pebble)", "PostgreSQL"],
+      "stand": "три ноды, insecure, RF 3",
+      "image": "cockroachdb/cockroach"
+    },
+    "yugabyte": {
+      "name": "YugabyteDB",
+      "codes": {"К1": "Р", "К2": "N", "К3": "partition-consensus", "К4": "hlc", "К5": "snapshot", "К6": "lsm", "К7": "postgresql"},
+      "table": ["Р", "N", "Raft (DocDB)", "HLC", "snapshot", "LSM (DocDB)", "PostgreSQL"],
+      "stand": "три ноды yugabyted, RF 3",
+      "image": "yugabytedb/yugabyte"
+    },
+    "tidb": {
+      "name": "TiDB",
+      "codes": {"К1": "Р", "К2": "N", "К3": "partition-consensus", "К4": "tso", "К5": "snapshot", "К6": "lsm-columnar", "К7": "mysql"},
+      "table": ["Р", "N", "Raft (TiKV) + PD", "TSO", "snapshot (SI)", "LSM + колонки", "MySQL"],
+      "stand": "PD, три TiKV, два TiDB",
+      "image": "pingcap/tidb"
+    },
+    "citus": {
+      "name": "PostgreSQL + Citus",
+      "codes": {"К1": "Э", "К2": "M", "К3": "2pc-shards", "К4": "none", "К5": "read-committed", "К6": "btree-heap", "К7": "postgresql"},
+      "table": ["Э", "M", "2PC + репликация шардов", "нет (координатор)", "read committed", "B-tree", "PostgreSQL"],
+      "stand": "координатор и два воркера",
+      "image": "citusdata/citus"
+    },
+    "ndb": {
+      "name": "MySQL Cluster (NDB)",
+      "codes": {"К1": "Э", "К2": "N", "К3": "sync-cluster", "К4": "none", "К5": "read-committed", "К6": "in-memory-disk", "К7": "mysql"},
+      "table": ["Э", "N", "синхронная кластерная", "нет", "read committed", "in-memory + диск", "MySQL-диалект"],
+      "stand": "управляющий узел, два узла данных, два SQL-узла",
+      "image": "mysql/mysql-cluster"
+    },
+    "vitess": {
+      "name": "MySQL + Vitess",
+      "table": ["Э", "M", "2PC + репликация шардов", "нет", "repeatable read", "B-tree", "MySQL"],
+      "raised": false,
+      "reason": "стенд требует etcd, vtctld, vtgate и vttablet с отдельными mysqld; образ vitess/lite есть только для amd64"
+    },
+    "rac": {
+      "name": "Oracle RAC",
+      "table": ["Э", "S", "Cache Fusion", "нет", "read committed", "B-tree", "собственный"],
+      "raised": false,
+      "reason": "закрытая коммерческая система, публичного образа нет"
+    },
+    "aurora": {
+      "name": "Amazon Aurora",
+      "table": ["Э", "S", "кворум записи 4/6", "нет (в зоне записи)", "read committed (SI опц.)", "log-structured", "MySQL и PostgreSQL"],
+      "raised": false,
+      "reason": "управляемый сервис AWS, локально не поднимается"
+    },
+    "spanner": {
+      "name": "Google Spanner",
+      "table": ["Р", "N", "Paxos по сплитам", "TrueTime", "snapshot (внеш. согл.)", "таблетки на Colossus", "собств. (+ PG)"],
+      "raised": false,
+      "reason": "управляемый сервис Google; публичный эмулятор однопроцессный и не воспроизводит ни консенсус, ни TrueTime"
+    },
+    "voltdb": {
+      "name": "VoltDB",
+      "table": ["Р", "N", "k-safety партиций", "порядок по партициям", "serializable", "in-memory", "собственный"],
+      "raised": false,
+      "reason": "редакция Community закрыта, публичного образа в реестре нет"
+    }
+  }
+}

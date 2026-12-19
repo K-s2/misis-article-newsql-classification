@@ -1,0 +1,75 @@
+# TiDB v7.5: PD (служба меток времени и координация), три TiKV (Raft-хранилища),
+# два TiDB (SQL-ноды без состояния). Порты опубликованы только на 127.0.0.1.
+# Версия 7.5 выбрана из-за памяти: TiKV 8.5 из образа v8.5.8 занимает на старте
+# больше 2,4 ГБ и в машине Docker (8 ГБ) три таких хранилища не помещаются.
+name: lab-tidb
+
+services:
+  pd:
+    image: pingcap/pd:v7.5.6
+    command: >-
+      --name=pd --data-dir=/data
+      --client-urls=http://0.0.0.0:2379 --peer-urls=http://0.0.0.0:2380
+      --advertise-client-urls=http://pd:2379 --advertise-peer-urls=http://pd:2380
+      --initial-cluster=pd=http://pd:2380
+    ports:
+      - "127.0.0.1:2379:2379"
+    mem_limit: 1g
+
+  tikv-1:
+    image: pingcap/tikv:v7.5.6
+    command: >-
+      --addr=0.0.0.0:20160 --advertise-addr=tikv-1:20160
+      --status-addr=0.0.0.0:20180 --advertise-status-addr=tikv-1:20180
+      --pd=pd:2379 --data-dir=/data --config=/etc/tikv/tikv.toml
+    depends_on:
+      - pd
+    mem_limit: 2g
+    volumes:
+      - ./tikv.toml:/etc/tikv/tikv.toml:ro
+
+  tikv-2:
+    image: pingcap/tikv:v7.5.6
+    command: >-
+      --addr=0.0.0.0:20160 --advertise-addr=tikv-2:20160
+      --status-addr=0.0.0.0:20180 --advertise-status-addr=tikv-2:20180
+      --pd=pd:2379 --data-dir=/data --config=/etc/tikv/tikv.toml
+    depends_on:
+      - pd
+    mem_limit: 2g
+    volumes:
+      - ./tikv.toml:/etc/tikv/tikv.toml:ro
+
+  tikv-3:
+    image: pingcap/tikv:v7.5.6
+    command: >-
+      --addr=0.0.0.0:20160 --advertise-addr=tikv-3:20160
+      --status-addr=0.0.0.0:20180 --advertise-status-addr=tikv-3:20180
+      --pd=pd:2379 --data-dir=/data --config=/etc/tikv/tikv.toml
+    depends_on:
+      - pd
+    mem_limit: 2g
+    volumes:
+      - ./tikv.toml:/etc/tikv/tikv.toml:ro
+
+  tidb-1:
+    image: pingcap/tidb:v7.5.6
+    command: >-
+      --store=tikv --path=pd:2379 --advertise-address=tidb-1
+      -P 4000 --status=10080
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      - pd
+    mem_limit: 1g
+
+  tidb-2:
+    image: pingcap/tidb:v7.5.6
+    command: >-
+      --store=tikv --path=pd:2379 --advertise-address=tidb-2
+      -P 4000 --status=10080
+    ports:
+      - "127.0.0.1:4001:4000"
+    depends_on:
+      - pd
+    mem_limit: 1g
