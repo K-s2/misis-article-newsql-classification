@@ -131,7 +131,7 @@ MySQL-протокол \newline
 \caption{Кандидаты-признаки, отклонённые при проверке}\label{tab:rejected}
 \centering
 \footnotesize
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{3.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{3.0cm}}
 \toprule
 \textbf{Кандидат} & \textbf{Проваленный тест} & \textbf{Обоснование} \\
 \midrule
@@ -139,7 +139,7 @@ MySQL-протокол \newline
 Целевая нагрузка & П2, П4 & константа в выборке; ортогональна архитектуре \\
 Модель согласованности (CAP/PACELC) & П4 & выводится из К3+К4+К5 \\
 Модель развёртывания (DBaaS) & П1 & коммерческая, не архитектурная \\
-Гео-топология кворумов & П2, П4 & конфигурация, ограничивается К2--К3 \\
+Гео-топология\newline кворумов & П2, П4 & конфигурация, ограничивается К2--К3 \\
 Лицензия, вендор & П1 & не влияет на отказы и нагрузку \\
 Наблюдаемость/телеметрия & П1 & влияет на диагностику, не на классы отказов \\
 Резервное копирование & П4 (не подтв.) & коррелирует с К6; отложено до расширенной выборки \\
@@ -216,7 +216,7 @@ VoltDB & Р & N & k-safety партиций & порядок по партици
 \caption{Отображение признаков в классы сценариев отказов и наблюдаемые показатели}\label{tab:faults}
 \centering
 \footnotesize
-\begin{tabular}{>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{7.4cm}>{\raggedright\arraybackslash}p{4.4cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{6.9cm}>{\raggedright\arraybackslash}p{4.3cm}}
 \toprule
 \textbf{Признак} & \textbf{Значение} & \textbf{Класс сценариев отказов} & \textbf{Наблюдаемый показатель} \\
 \midrule
@@ -258,7 +258,7 @@ VoltDB & Р & N & k-safety партиций & порядок по партици
 \caption{Гипотезы, проверенные на стендах}\label{tab:hypotheses}
 \centering
 \footnotesize
-\begin{tabular}{>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{6.3cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{6.2cm}}
 \toprule
  & \textbf{Гипотеза} & \textbf{Проверка} & \textbf{Результат} \\
 \midrule
