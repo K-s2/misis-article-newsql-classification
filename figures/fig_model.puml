@@ -1,0 +1,70 @@
+@startuml
+!pragma layout smetana
+skinparam monochrome true
+skinparam shadowing false
+hide spot
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 26
+skinparam nodesep 40
+skinparam ranksep 50
+
+class "Распределённая SQL-СУБД" as sys {
+  название : String
+  год выхода : Integer
+}
+class "Архитектурный профиль" as prof {
+  К1 : генезис
+  К2 : уровень распределённости
+  К3 : консенсус
+  К4 : глобальный порядок
+  К5 : изоляция
+  К6 : хранение
+  К7 : интерфейс
+}
+sys "1" -- "1" prof : имеет >
+
+enum "К1. Генезис" as g {
+  Э -- эволюционный путь
+  Р -- эволюционный
+}
+enum "К2. Уровень распределённости" as l {
+  M -- middleware/прокси
+  N -- нативное ядро
+  S -- общее хранилище
+}
+enum "К3. Консенсус" as c {
+  Raft/Paxos по партициям
+  кворумное хранение
+  синхронная кластерная
+  2PC + репликация шардов
+}
+enum "К4. Глобальный порядок" as o {
+  TrueTime
+  HLC
+  TSO
+  нет (координатор)
+}
+enum "К5. Изоляция по умолчанию" as i {
+  serializable
+  snapshot
+  read committed
+}
+enum "К6. Хранение" as s {
+  B-tree/heap
+  LSM
+  in-memory
+}
+enum "К7. Интерфейс" as f {
+  PostgreSQL
+  MySQL
+  собственный диалект
+}
+
+prof -[hidden]down- g
+g -[hidden]right- l
+l -[hidden]right- c
+c -[hidden]right- o
+g -[hidden]down- i
+i -[hidden]right- s
+s -[hidden]right- f
+@enduml

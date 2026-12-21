@@ -40,6 +40,7 @@ xelatex article.tex && xelatex article.tex
 | `article.tex` | статья |
 | `misisarticle.cls` | класс оформления МИСиС (шаблон [sadekovlar/misis-article-latex](https://github.com/sadekovlar/misis-article-latex), LPPL 1.3c) |
 | `figures/fig2.png`, `figures/fig4.png` | рисунки 1–2: модель классификации, мост к оценке надёжности |
+| `figures/fig_model.puml`, `figures/fig_bridge.puml` | исходники рисунков (PlantUML); `java -jar plantuml.jar -tsvg figures/*.puml`, затем конвертация SVG в PNG |
 | `Makefile` | `make article`, `make clean` |
 | `.github/workflows/build.yml` | CI: проверка шрифтов, сборка PDF, артефакт |
 | `CHANGELOG.md` | версии статьи |

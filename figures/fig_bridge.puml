@@ -1,0 +1,37 @@
+@startuml
+!pragma layout smetana
+skinparam monochrome true
+skinparam shadowing false
+hide spot
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 26
+skinparam nodesep 30
+skinparam ranksep 60
+left to right direction
+
+package "Архитектурный профиль" {
+  class "К2 уровень\nК3 консенсус\nК4 порядок\nК5 изоляция\nК6 хранение" as prof
+}
+package "Классы сценариев отказов" {
+  class "Отказ координатора,\nподвешенные транзакции 2PC" as f1
+  class "Остановка транзакций\nпри отказе службы меток" as f2
+  class "Потеря кворума:\nпартиция недоступна" as f3
+  class "Ожидание фиксации,\nзависимость от часов TrueTime" as f4
+  class "Расхождение копий,\nRPO > 0" as f5
+  class "Хвосты задержки:\nкомпакции LSM, выборы лидера" as f6
+}
+package "Методика оценки надёжности" {
+  class "Сопоставление сценариев\nс требованиями:\nRTO, RPO, консистентность" as cmp
+  class "Профиль надёжности\nархитектуры" as res
+}
+prof --> f1 : К2 = M
+prof --> f2 : К4 = TSO
+prof --> f3 : К3 = Raft/Paxos
+prof --> f4 : К4 = TrueTime
+prof --> f5 : К3 = асинхронная
+prof --> f6 : К6 = LSM
+cmp ..> f1
+cmp ..> f3
+cmp ..> f5
+cmp --> res
+@enduml
