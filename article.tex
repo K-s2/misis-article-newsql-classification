@@ -16,32 +16,36 @@
 \setkeywords{многокоординатная классификация, распределённые SQL-СУБД, таксономия, NewSQL, архитектурный профиль, оценка надёжности.}
 
 % Ссылки в тексте: внутри одних скобок номера идут по возрастанию (ключи упорядочивает
-% скрипт по номеру в списке), а идущие подряд номера сжимаются в диапазон: [4, 18–21].
+% скрипт по номеру в списке), а идущие подряд номера сжимаются в диапазон: [10–14].
 \usepackage{refcount}
 \makeatletter
 \newcommand{\cite@flush}{%
   \edef\cite@out{\cite@out\cite@sep\cite@start}%
   \ifnum\cite@start=\cite@prev \else \edef\cite@out{\cite@out--\cite@prev}\fi
   \def\cite@sep{, }}
-\AtBeginDocument{%
-\renewcommand{\@citex}[2][]{%
-  \if@filesw\immediate\write\@auxout{\string\citation{#2}}\fi
-  \begingroup
-  \def\cite@out{}\def\cite@sep{}\let\cite@prev\relax
-  \@for\@citeb:=#2\do{%
-    \@ifundefined{r@\@citeb}{\G@refundefinedtrue\def\cite@n{0}}{\edef\cite@n{\getrefnumber{\@citeb}}}%
-    \ifx\cite@prev\relax
-      \def\cite@start{\cite@n}\edef\cite@prev{\cite@n}%
+\long\def\cite@one#1{%
+  \@ifundefined{r@#1}{\G@refundefinedtrue\def\cite@n{0}}{\edef\cite@n{\getrefnumber{#1}}}%
+  \ifx\cite@prev\relax
+    \def\cite@start{\cite@n}\edef\cite@prev{\cite@n}%
+  \else
+    \ifnum\numexpr\cite@prev+1\relax=\cite@n\relax
+      \edef\cite@prev{\cite@n}%
     \else
-      \ifnum\numexpr\cite@prev+1\relax=\cite@n\relax
-        \edef\cite@prev{\cite@n}%
-      \else
-        \cite@flush \def\cite@start{\cite@n}\edef\cite@prev{\cite@n}%
-      \fi
-    \fi}%
-  \ifx\cite@prev\relax\else \cite@flush \fi
-  [\cite@out]%
-  \endgroup}}
+      \cite@flush \def\cite@start{\cite@n}\edef\cite@prev{\cite@n}%
+    \fi
+  \fi}
+\long\def\cite@loop#1,{\ifx\@citeend#1\relax\else \cite@one{#1}\expandafter\cite@loop\fi}
+\AtBeginDocument{%
+  \renewcommand{\@citex}[2][]{%
+    \if@filesw\immediate\write\@auxout{\string\citation{#2}}\fi
+    \begingroup
+    \def\cite@out{}\def\cite@sep{}\let\cite@prev\relax
+    \cite@loop#2,\@citeend,%
+    \ifx\cite@prev\relax\else \cite@flush \fi
+    [\cite@out]%
+    \endgroup}%
+  % Заголовок списка литературы по шаблону: «ЛИТЕРАТУРА» (polyglossia подменяет его на «Список литературы»).
+  \renewcommand{\refname}{Литература}}
 \makeatother
 
 % Таблицы нумеруются арабскими цифрами (Таблица 1, 2, ...), а не римскими.
