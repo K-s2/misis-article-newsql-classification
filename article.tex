@@ -17,14 +17,18 @@
 
 % Ссылки в тексте: внутри одних скобок номера идут по возрастанию (ключи упорядочивает
 % скрипт по номеру в списке), а идущие подряд номера сжимаются в диапазон: [10–14].
-\usepackage{refcount}
+% Номер источника берётся из \bibcite-записи вспомогательного файла (b@ключ).
 \makeatletter
 \newcommand{\cite@flush}{%
   \edef\cite@out{\cite@out\cite@sep\cite@start}%
   \ifnum\cite@start=\cite@prev \else \edef\cite@out{\cite@out--\cite@prev}\fi
   \def\cite@sep{, }}
 \long\def\cite@one#1{%
-  \@ifundefined{r@#1}{\G@refundefinedtrue\def\cite@n{0}}{\edef\cite@n{\getrefnumber{#1}}}%
+  \expandafter\ifx\csname b@#1\@extra@binfo\endcsname\relax
+    \G@refundefinedtrue\def\cite@n{0}%
+  \else
+    \edef\cite@n{\expandafter\@car\csname b@#1\@extra@binfo\endcsname\@nil}%
+  \fi
   \ifx\cite@prev\relax
     \def\cite@start{\cite@n}\edef\cite@prev{\cite@n}%
   \else
@@ -43,9 +47,10 @@
     \cite@loop#2,\@citeend,%
     \ifx\cite@prev\relax\else \cite@flush \fi
     [\cite@out]%
-    \endgroup}%
-  % Заголовок списка литературы по шаблону: «ЛИТЕРАТУРА» (polyglossia подменяет его на «Список литературы»).
-  \renewcommand{\refname}{Литература}}
+    \endgroup}}
+% Заголовок списка литературы по шаблону: «ЛИТЕРАТУРА» (polyglossia подменяет его
+% на «Список литературы» при старте документа, поэтому переопределяем в самом конце старта).
+\AddToHook{begindocument/end}{\renewcommand{\refname}{Литература}}
 \makeatother
 
 % Таблицы нумеруются арабскими цифрами (Таблица 1, 2, ...), а не римскими.
