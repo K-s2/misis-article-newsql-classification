@@ -29,7 +29,7 @@
   \begingroup
   \def\cite@out{}\def\cite@sep{}\let\cite@prev\relax
   \@for\@citeb:=#2\do{%
-    \edef\cite@n{\getrefnumber{\@citeb}}%
+    \@ifundefined{r@\@citeb}{\G@refundefinedtrue\def\cite@n{0}}{\edef\cite@n{\getrefnumber{\@citeb}}}%
     \ifx\cite@prev\relax
       \def\cite@start{\cite@n}\edef\cite@prev{\cite@n}%
     \else
