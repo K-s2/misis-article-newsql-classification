@@ -24,7 +24,7 @@
   \ifnum\cite@start=\cite@prev \else \edef\cite@out{\cite@out--\cite@prev}\fi
   \def\cite@sep{, }}
 \AtBeginDocument{%
-\renewcommand{\@citex}[2]{%
+\renewcommand{\@citex}[2][]{%
   \if@filesw\immediate\write\@auxout{\string\citation{#2}}\fi
   \begingroup
   \def\cite@out{}\def\cite@sep{}\let\cite@prev\relax
