@@ -15,41 +15,11 @@
 \setabstract{Рыночная категория «NewSQL» не обладает предсказательной силой, необходимой при выборе распределённого SQL-хранилища и оценке его надёжности. Взамен предложена многокоординатная классификация из семи архитектурных признаков: генезис распределённости, уровень её реализации, механизм консенсуса, глобальное упорядочивание транзакций, изоляция по умолчанию, движок хранения, интерфейсная совместимость. Признаки выведены из точек принятия решений эталонной архитектуры распределённой СУБД и проверены четырьмя исчислимыми тестами: релевантности, вариативности, воспроизводимости и невыводимости. На выборке из десяти систем (от PostgreSQL с Citus до Google Spanner) построены профили, показавшие, что все признаки вариативны и не сводимы друг к другу. Каждый признак отображён в класс сценариев отказов с наблюдаемым показателем (доступность чтения и записи, время и точка восстановления), поэтому вектор профиля задаёт исходные данные для оценки надёжности на этапе проектирования. По этому соответствию предсказано и измерено на стендах пяти систем поведение при отказе узла: 25 из 28 значений профиля восстановлены кодом, 8 из 11 сценариев отказов подтвердились, а расхождения вызываются версией системы или неточностью формулировки и уточняют модель.}
 \setkeywords{многокоординатная классификация, распределённые SQL-СУБД, таксономия, NewSQL, архитектурный профиль, оценка надёжности.}
 
-% Ссылки в тексте: внутри одних скобок номера идут по возрастанию (ключи упорядочивает
-% скрипт по номеру в списке), а идущие подряд номера сжимаются в диапазон: [10–14].
-% Номер источника берётся из метки bib:ключ, которую скрипт ставит после каждого \bibitem.
+% Ссылки в тексте записаны как [\cite{a}--\cite{c}, \cite{e}]: ключи упорядочены скриптом по номеру
+% в списке литературы, подряд идущие номера даны диапазоном. Стандартный \cite печатает номер
+% в квадратных скобках; здесь скобки снимаются, чтобы группа печаталась как «[10–11, 18]».
 \makeatletter
-\newcommand{\cite@flush}{%
-  \edef\cite@out{\cite@out\cite@sep\cite@start}%
-  \ifnum\cite@start=\cite@prev \else \edef\cite@out{\cite@out--\cite@prev}\fi
-  \def\cite@sep{, }}
-\long\def\cite@one#1{%
-  \expandafter\ifx\csname r@bib:#1\endcsname\relax
-    \G@refundefinedtrue\def\cite@n{0}%
-  \else
-    \edef\cite@n{\expandafter\expandafter\expandafter\@firstoftwo\csname r@bib:#1\endcsname}%
-  \fi
-  \edef\cite@dbg{\ifx\cite@prev\relax FIRST\else prev=\cite@prev\space\fi n=\cite@n}%
-  \typeout{CITEDBG key=#1 \cite@dbg}%
-  \ifx\cite@prev\relax
-    \def\cite@start{\cite@n}\edef\cite@prev{\cite@n}%
-  \else
-    \ifnum\numexpr\cite@prev+1\relax=\cite@n\relax
-      \edef\cite@prev{\cite@n}%
-    \else
-      \cite@flush \def\cite@start{\cite@n}\edef\cite@prev{\cite@n}%
-    \fi
-  \fi}
-\long\def\cite@loop#1,{\ifx\@citeend#1\relax\else \cite@one{#1}\expandafter\cite@loop\fi}
-\AtBeginDocument{%
-  \renewcommand{\@citex}[2][]{%
-    \if@filesw\immediate\write\@auxout{\string\citation{#2}}\fi
-    \begingroup
-    \def\cite@out{}\def\cite@sep{}\let\cite@prev\relax
-    \cite@loop#2,\@citeend,%
-    \ifx\cite@prev\relax\else \cite@flush \fi
-    [\cite@out]%
-    \endgroup}}
+\AtBeginDocument{\renewcommand{\@cite}[2]{#1}}
 % Заголовок списка литературы по шаблону: «ЛИТЕРАТУРА» (polyglossia подменяет его
 % на «Список литературы» при старте документа, поэтому переопределяем в самом конце старта).
 \AddToHook{begindocument/end}{\renewcommand{\refname}{Литература}}
@@ -75,30 +45,30 @@
 
 \section{Введение}\label{sec:intro}
 
-Архитектор прикладной информационной системы выбирает хранилище и оценивает его надёжность до реализации --- по документации, публикациям и опыту эксплуатации~\cite{levin,misissearch}. Такая оценка возможна, только если классификация хранилищ обладает предсказательной силой: из описания системы должны следовать её свойства при нагрузке и отказах.
+Архитектор прикладной информационной системы выбирает хранилище и оценивает его надёжность до реализации --- по документации, публикациям и опыту эксплуатации~[\cite{levin}--\cite{misissearch}]. Такая оценка возможна, только если классификация хранилищ обладает предсказательной силой: из описания системы должны следовать её свойства при нагрузке и отказах.
 
 \section{Постановка задачи}\label{sec:task}
 
-Рыночная категория «NewSQL»~\cite{aslett} предсказательной силой не обладает, поэтому требуется: (1)~показать, почему рыночная категория не годится как классификация; (2)~построить классификацию распределённых SQL-СУБД из проверяемых архитектурных признаков и обосновать выбор именно этих признаков; (3)~показать, как признаки используются для сравнения систем и оценки надёжности. Анализ термина «NewSQL» занимает в статье место мотивирующего случая (раздел~\ref{sec:analysis}), содержательный результат --- сама классификация и метод её построения (раздел~\ref{sec:solution}).
+Рыночная категория «NewSQL»~[\cite{aslett}] предсказательной силой не обладает, поэтому требуется: (1)~показать, почему рыночная категория не годится как классификация; (2)~построить классификацию распределённых SQL-СУБД из проверяемых архитектурных признаков и обосновать выбор именно этих признаков; (3)~показать, как признаки используются для сравнения систем и оценки надёжности. Анализ термина «NewSQL» занимает в статье место мотивирующего случая (раздел~\ref{sec:analysis}), содержательный результат --- сама классификация и метод её построения (раздел~\ref{sec:solution}).
 
 \section{Анализ работ}\label{sec:analysis}
 
-Термин «NewSQL» предложен аналитиком The 451 Group в 2011~г.~\cite{aslett} как наблюдение за продуктами, «возвращающими» ACID и SQL в распределённом исполнении; классификационным критерием изначально было \emph{время выхода продукта}, а не архитектура. При этом любая СУБД описывается четырьмя независимыми признаками --- модель данных~\cite{codd,elmasri}, интерфейс (не тождественный модели~\cite{date}), архитектура~\cite{ozsu}, целевая нагрузка~\cite{stonebraker2005} --- и ярлык «NewSQL» указывает лишь на интерфейс, то есть на признак, не разделяющий системы вовсе. Термин повторяют обзорные статьи~\cite{stonebraker2012,grolinger} и экспериментальными работами~\cite{oliveira}.
+Термин «NewSQL» предложен аналитиком The 451 Group в 2011~г.~[\cite{aslett}] как наблюдение за продуктами, «возвращающими» ACID и SQL в распределённом исполнении; классификационным критерием изначально было \emph{время выхода продукта}, а не архитектура. При этом любая СУБД описывается четырьмя независимыми признаками --- модель данных~[\cite{codd}--\cite{elmasri}], интерфейс (не тождественный модели~[\cite{date}]), архитектура~[\cite{ozsu}], целевая нагрузка~[\cite{stonebraker2005}] --- и ярлык «NewSQL» указывает лишь на интерфейс, то есть на признак, не разделяющий системы вовсе. Термин повторяют обзорные статьи~[\cite{stonebraker2012}--\cite{grolinger}] и экспериментальными работами~[\cite{oliveira}].
 
-Несостоятельность категории проверяется шестью противоречиями~\cite{grolinger,oliveira,pavlo,dbengines,sobol}:
+Несостоятельность категории проверяется шестью противоречиями~[\cite{grolinger}--\cite{sobol}]:
 
 \begin{enumerate}
-\item «класс» объединяет три взаимно несовместимых типа архитектур: VoltDB (in-memory, процедурное исполнение), SingleStore (гибридный row/column-движок), Vitess (middleware над MySQL)~\cite{pavlo};
+\item «класс» объединяет три взаимно несовместимых типа архитектур: VoltDB (in-memory, процедурное исполнение), SingleStore (гибридный row/column-движок), Vitess (middleware над MySQL)~[\cite{pavlo}];
 \item под категорию подпадают технология 1990-х (MySQL Cluster, движок NDB) и документная NoSQL-СУБД Couchbase с SQL-подобным языком N1QL;
-\item системы, удовлетворяющие собственному определению категории («масштабируемость NoSQL + ACID + SQL»), в неё не включаются: PostgreSQL + Citus~\cite{citus}, Vitess~\cite{vitess}, Amazon Aurora~\cite{aurora} --- хотя Aurora архитектурно ближе к Spanner, чем VoltDB;
-\item флагман категории Google Spanner на момент публикации его описания~\cite{spanner} SQL-интерфейса не имел;
+\item системы, удовлетворяющие собственному определению категории («масштабируемость NoSQL + ACID + SQL»), в неё не включаются: PostgreSQL + Citus~[\cite{citus}], Vitess~[\cite{vitess}], Amazon Aurora~[\cite{aurora}] --- хотя Aurora архитектурно ближе к Spanner, чем VoltDB;
+\item флагман категории Google Spanner на момент публикации его описания~[\cite{spanner}] SQL-интерфейса не имел;
 \item члены категории нестабильны: системы «выходят» из неё, не меняя архитектуру, --- меняется маркетинг;
-\item каталог DB-Engines категории не содержит, учебники~\cite{elmasri,kleppmann} её не выделяют.
+\item каталог DB-Engines категории не содержит, учебники~[\cite{elmasri}, \cite{kleppmann}] её не выделяют.
 \end{enumerate}
 
 Вывод: «NewSQL» --- не класс, а \textbf{рыночный сегмент}. Для инженерной задачи он неинформативен: по ярлыку невозможно предсказать ни архитектуру, ни гарантии, ни поведение при отказе. Каждой распределённой SQL-СУБД нужно описание, не зависящее от ярлыка; его построению посвящён раздел~\ref{sec:solution}.
 
-Сравнение вариантов систем по единому набору признаков и метрик, проверяемому на выборке, --- общий приём работы с программными системами. На семинаре кафедры «Инженерной кибернетики» его применяли к нейросетевым детекторам и моделям сегментации~\cite{kik_alekseev,kik_andronov,kik_ivanov}; в настоящей работе тот же приём применён к архитектуре СУБД.
+Сравнение вариантов систем по единому набору признаков и метрик, проверяемому на выборке, --- общий приём работы с программными системами. На семинаре кафедры «Инженерной кибернетики» его применяли к нейросетевым детекторам и моделям сегментации~[\cite{kik_alekseev}--\cite{kik_ivanov}]; в настоящей работе тот же приём применён к архитектуре СУБД.
 
 \section{Решение}\label{sec:solution}
 
@@ -106,9 +76,9 @@
 
 \subsection{Метод построения и вывод признаков}\label{sec:method}
 
-Классификация строится по методике разработки таксономий~\cite{nickerson}: вокруг \textbf{мета-характеристики} --- свойства, ради которого таксономия создаётся, --- и завершается по формальным условиям. Мета-характеристика здесь: \emph{архитектурные свойства распределённой SQL-СУБД, определяющие её поведение при нагрузке и отказах}. Отсюда масштаб признаков: признак включается не потому, что «существует», а потому, что его значения различают поведение систем. Объект классификации --- распределённая SQL-СУБД: система с SQL-интерфейсом, данные и обработка которой распределены более чем на один узел. Выборка покрывает и «относимые к NewSQL», и явно не относимые (эволюционные) системы: проверяемый тезис состоит в том, что граница между ними не классификационная. Модель показана на рис.~\ref{fig:model}.
+Классификация строится по методике разработки таксономий~[\cite{nickerson}]: вокруг \textbf{мета-характеристики} --- свойства, ради которого таксономия создаётся, --- и завершается по формальным условиям. Мета-характеристика здесь: \emph{архитектурные свойства распределённой SQL-СУБД, определяющие её поведение при нагрузке и отказах}. Отсюда масштаб признаков: признак включается не потому, что «существует», а потому, что его значения различают поведение систем. Объект классификации --- распределённая SQL-СУБД: система с SQL-интерфейсом, данные и обработка которой распределены более чем на один узел. Выборка покрывает и «относимые к NewSQL», и явно не относимые (эволюционные) системы: проверяемый тезис состоит в том, что граница между ними не классификационная. Модель показана на рис.~\ref{fig:model}.
 
-Признаки выводятся из эталонной архитектуры распределённой СУБД~\cite{ozsu,cattell}: конвейер «приложение $\to$ интерфейс $\to$ координация транзакций $\to$ согласование реплик $\to$ хранение», дополненный уровнем, \emph{на котором} реализована распределённость, и генезисом --- историей разработки. Компонентный разбор СУБД~\cite{endofera} и структура компромиссов согласованность/задержка/доступность~\cite{abadi,bailis} указывают, в каких точках конвейера независимые проектные решения влияют на поведение систем.
+Признаки выводятся из эталонной архитектуры распределённой СУБД~[\cite{ozsu}, \cite{cattell}]: конвейер «приложение $\to$ интерфейс $\to$ координация транзакций $\to$ согласование реплик $\to$ хранение», дополненный уровнем, \emph{на котором} реализована распределённость, и генезисом --- историей разработки. Компонентный разбор СУБД~[\cite{endofera}] и структура компромиссов согласованность/задержка/доступность~[\cite{abadi}--\cite{bailis}] указывают, в каких точках конвейера независимые проектные решения влияют на поведение систем.
 
 Правило вывода: \textbf{признаком становится точка конвейера, в которой (а) архитектура допускает взаимоисключающие варианты, (б) существующие системы реально разошлись и (в) выбор влияет на поведение при нагрузке и отказах}. Применение правила дало семь признаков К1--К7 (табл.~\ref{tab:axes}). Две точки, прошедшие только условие (а), признаками не стали: модель данных (все системы класса реляционны --- нет вариативности) и целевая нагрузка (все транзакционные). Модель развёртывания (собственная инфраструктура или база как услуга, self-hosted/DBaaS) --- коммерческая характеристика, а не точка архитектуры; в вектор она не входит и учитывается отдельным блоком при оценке надёжности (подраздел~\ref{sec:faults}).
 
@@ -172,19 +142,19 @@ MySQL-протокол \newline
 Выбор признаков проверяется четырьмя независимыми тестами, каждый с измеряемой процедурой:
 
 \begin{enumerate}
-\item \textbf{П1, релевантность}: каждому признаку соответствует собственный класс сценариев отказов (табл.~\ref{tab:faults}), не совпадающий с классами других признаков; это условие \emph{объяснимости} таксономии~\cite{nickerson} --- признаки не просто различают системы, а объясняют их поведение.
+\item \textbf{П1, релевантность}: каждому признаку соответствует собственный класс сценариев отказов (табл.~\ref{tab:faults}), не совпадающий с классами других признаков; это условие \emph{объяснимости} таксономии~[\cite{nickerson}] --- признаки не просто различают системы, а объясняют их поведение.
 \item \textbf{П2, вариативность}: признак принимает на выборке не менее двух значений и реально разделяет системы; мера --- нормированная энтропия (подраздел~\ref{sec:profiles}). Признаки с нулевой вариативностью (модель данных, нагрузка) отбраковываются этим тестом.
 \item \textbf{П3, воспроизводимость}: каждое значение профиля восстанавливается независимым исследователем из первичного источника --- публикации или документации; маркетинговые заявления источником не признаются. Ярлык «NewSQL» этому тесту не подчиняется в принципе: его значение восстанавливается только через дату выхода продукта.
 \item \textbf{П4, невыводимость}: значение признака не восстанавливается из значений остальных. Определения ортогональны по построению (каждый признак привязан к своему компоненту архитектуры, К1 --- к истории разработки); на выборке проверены все 42 направленные пары признаков --- обнаруженные полные зависимости разрушаются реальными контрпримерами (подраздел~\ref{sec:profiles}).
 \end{enumerate}
 
-Процедура завершается по условиям таксономии~\cite{nickerson}: все объекты выборки классифицированы полными векторами, пустых характеристик нет, дублирования измерений нет, а число измерений (7) попадает в центр эмпирического диапазона краткости 7$\pm$2.
+Процедура завершается по условиям таксономии~[\cite{nickerson}]: все объекты выборки классифицированы полными векторами, пустых характеристик нет, дублирования измерений нет, а число измерений (7) попадает в центр эмпирического диапазона краткости 7$\pm$2.
 
 \textbf{О весах признаков.} Веса критериев в классификации \emph{отсутствуют --- и это осознанное решение}. Система описывается невзвешенным вектором: все семь признаков равноправны, потому что описывают разные и несводимые друг к другу компоненты архитектуры, а мета-характеристика требует \emph{описывать} поведение, а не ранжировать системы. Назначение весов --- задача конкретного потребителя: методика оценки надёжности взвешивает классы сценариев отказов по требованиям заказчика (например, для банка критичен уровень допустимой потери данных, для интернет-сервиса --- доступность записи; подраздел~\ref{sec:faults}). Разделение «классификация описывает без весов, оценивание ранжирует со своими весами» делает классификацию повторно используемой для разных задач.
 
 \subsection{Почему признаков семь: отклонённые кандидаты}
 
-Число признаков --- результат процедуры, а не аксиома. Каждый отклонённый кандидат снабжён номером проваленного теста (табл.~\ref{tab:rejected}): шесть признаков означали бы слияние неприводимой пары, восемь --- включение кандидата, провалившего хотя бы один тест. Неприводимость проверена с двух сторон: слияние К3 и К4 стёрло бы различие CockroachDB (Raft + HLC) и TiDB (Raft + TSO) --- систем с принципиально разной доступностью записи при отказе координатора; слияние К2 и К3 стёрло бы различие Aurora (кворум на уровне хранения) и MySQL Cluster (синхронная репликация в ядре); выделение же «модели согласованности» восьмым признаком избыточно --- она выводится из К3+К4+К5~\cite{abadi,bailis}.
+Число признаков --- результат процедуры, а не аксиома. Каждый отклонённый кандидат снабжён номером проваленного теста (табл.~\ref{tab:rejected}): шесть признаков означали бы слияние неприводимой пары, восемь --- включение кандидата, провалившего хотя бы один тест. Неприводимость проверена с двух сторон: слияние К3 и К4 стёрло бы различие CockroachDB (Raft + HLC) и TiDB (Raft + TSO) --- систем с принципиально разной доступностью записи при отказе координатора; слияние К2 и К3 стёрло бы различие Aurora (кворум на уровне хранения) и MySQL Cluster (синхронная репликация в ядре); выделение же «модели согласованности» восьмым признаком избыточно --- она выводится из К3+К4+К5~[\cite{abadi}--\cite{bailis}].
 
 \begin{table}[t]
 \caption{Кандидаты-признаки, отклонённые при проверке}\label{tab:rejected}
@@ -215,7 +185,7 @@ MySQL-протокол \newline
 
 \subsection{Архитектурные профили десяти систем}\label{sec:profiles}
 
-По признакам К1--К7 построены профили десяти систем (табл.~\ref{tab:profiles}): пяти эволюционных и пяти революционных. Значения взяты из первичных публикаций~\cite{aurora,spanner,crdb,tidb} и документации~\cite{dbengines,citus,vitess,yugabyte}; состояние на 2026~г.
+По признакам К1--К7 построены профили десяти систем (табл.~\ref{tab:profiles}): пяти эволюционных и пяти революционных. Значения взяты из первичных публикаций~[\cite{aurora}--\cite{spanner}, \cite{crdb}--\cite{tidb}] и документации~[\cite{dbengines}, \cite{citus}--\cite{vitess}, \cite{yugabyte}]; состояние на 2026~г.
 
 \begin{table*}[t]
 \caption{Архитектурные профили распределённых SQL-СУБД}\label{tab:profiles}
@@ -226,15 +196,15 @@ MySQL-протокол \newline
 \toprule
 \textbf{Система} & \textbf{К1} & \textbf{К2} & \textbf{К3} & \textbf{К4} & \textbf{К5} & \textbf{К6} & \textbf{К7} \\
 \midrule
-PostgreSQL + Citus~\cite{citus} & Э & M & 2PC + репликация шардов & нет (координатор) & read committed & B-tree & PostgreSQL \\
-MySQL + Vitess~\cite{vitess} & Э & M & 2PC + репликация шардов & нет & repeatable read$^{1}$ & B-tree & MySQL \\
+PostgreSQL + Citus~[\cite{citus}] & Э & M & 2PC + репликация шардов & нет (координатор) & read committed & B-tree & PostgreSQL \\
+MySQL + Vitess~[\cite{vitess}] & Э & M & 2PC + репликация шардов & нет & repeatable read$^{1}$ & B-tree & MySQL \\
 MySQL Cluster (NDB) & Э & N & синхронная кластерная & нет & read committed & in-memory + диск & MySQL-диалект \\
 Oracle RAC & Э & S & Cache Fusion & нет & read committed & B-tree & собственный \\
-Amazon Aurora~\cite{aurora} & Э & S & кворум записи 4/6 & нет (в зоне записи) & read committed (SI опц.) & log-structured & MySQL и PostgreSQL \\
-Google Spanner~\cite{spanner} & Р & N & Paxos по сплитам & TrueTime & snapshot (внеш. согл.) & таблетки на Colossus & собств.\ (+ PG) \\
-CockroachDB~\cite{crdb} & Р & N & Raft по диапазонам & HLC & serializable & LSM (Pebble) & PostgreSQL \\
-YugabyteDB~\cite{yugabyte} & Р & N & Raft (DocDB) & HLC & read committed$^{2}$ & LSM (DocDB) & PostgreSQL \\
-TiDB~\cite{tidb} & Р & N & Raft (TiKV) + PD & TSO & snapshot (SI) & LSM + колонки & MySQL \\
+Amazon Aurora~[\cite{aurora}] & Э & S & кворум записи 4/6 & нет (в зоне записи) & read committed (SI опц.) & log-structured & MySQL и PostgreSQL \\
+Google Spanner~[\cite{spanner}] & Р & N & Paxos по сплитам & TrueTime & snapshot (внеш. согл.) & таблетки на Colossus & собств.\ (+ PG) \\
+CockroachDB~[\cite{crdb}] & Р & N & Raft по диапазонам & HLC & serializable & LSM (Pebble) & PostgreSQL \\
+YugabyteDB~[\cite{yugabyte}] & Р & N & Raft (DocDB) & HLC & read committed$^{2}$ & LSM (DocDB) & PostgreSQL \\
+TiDB~[\cite{tidb}] & Р & N & Raft (TiKV) + PD & TSO & snapshot (SI) & LSM + колонки & MySQL \\
 VoltDB & Р & N & k-safety партиций & порядок по партициям & serializable & in-memory & собственный \\
 \bottomrule
 \end{tabular}
@@ -269,7 +239,7 @@ VoltDB & Р & N & k-safety партиций & порядок по партици
 
 \subsection{От признаков к сценариям отказов}\label{sec:faults}
 
-Каждый признак порождает свой класс сценариев отказов --- это одновременно проверка П1 и мост к оценке надёжности на этапе проектирования (табл.~\ref{tab:faults}, рис.~\ref{fig:bridge}). Сценарии опираются на первичные публикации систем~\cite{aurora,spanner,crdb,tidb} и теорию распределённых систем~\cite{ozsu,kleppmann,abadi,bailis}.
+Каждый признак порождает свой класс сценариев отказов --- это одновременно проверка П1 и мост к оценке надёжности на этапе проектирования (табл.~\ref{tab:faults}, рис.~\ref{fig:bridge}). Сценарии опираются на первичные публикации систем~[\cite{aurora}--\cite{spanner}, \cite{crdb}--\cite{tidb}] и теорию распределённых систем~[\cite{ozsu}, \cite{kleppmann}, \cite{abadi}--\cite{bailis}].
 
 \begin{table*}[t]
 \caption{Отображение признаков в классы сценариев отказов и наблюдаемые показатели}\label{tab:faults}
@@ -302,7 +272,7 @@ VoltDB & Р & N & k-safety партиций & порядок по партици
 
 Здесь и появляются веса --- но не в классификации, а в её применении. Вектор К1--К7 вместе с табл.~\ref{tab:faults} даёт \textbf{структурированный набор исходных данных} оценки надёжности: топология и репликация (К2, К3), гарантии (К4, К5), восстановление (К6). Потребитель --- методика оценки надёжности --- сопоставляет сценарии с требованиями заказчика (время и точка восстановления, RTO и RPO, допустимая деградация консистентности) и назначает веса классам сценариев: для платёжной системы доминирует RPO (асинхронная репликация отбраковывается), для сервиса с жёстким SLA доступности --- RTO координатора и потеря кворума. Одна и та же невзвешенная классификация обслуживает разные системы весов, оставаясь повторно используемой. Профиль надёжности архитектуры получается до её реализации --- что и требуется на этапе проектирования.
 
-Количественно это выглядит так. В проверке на стендах (подраздел~\ref{sec:experiment}) каждой строке табл.~\ref{tab:faults} сопоставлено измеренное значение показателя: для класса «отказ координатора» --- 0~\% успешных операций за время отказа и 0,1~с до первой успешной записи после возврата узла, для класса «потеря кворума» --- недоступность чтения и записи и от 2 до 15~с до восстановления записи. Чтобы прогнозировать показатель до измерений, классификации нужна количественная модель: аппарат теории массового обслуживания распределённых СУБД~\cite{soloviev} оценивает время отклика и доступность по параметрам нагрузки и надёжности узлов, а профиль задаёт значения признаков, от которых эти параметры зависят. Соединение двух моделей --- предмет отдельной работы.
+Количественно это выглядит так. В проверке на стендах (подраздел~\ref{sec:experiment}) каждой строке табл.~\ref{tab:faults} сопоставлено измеренное значение показателя: для класса «отказ координатора» --- 0~\% успешных операций за время отказа и 0,1~с до первой успешной записи после возврата узла, для класса «потеря кворума» --- недоступность чтения и записи и от 2 до 15~с до восстановления записи. Чтобы прогнозировать показатель до измерений, классификации нужна количественная модель: аппарат теории массового обслуживания распределённых СУБД~[\cite{soloviev}] оценивает время отклика и доступность по параметрам нагрузки и надёжности узлов, а профиль задаёт значения признаков, от которых эти параметры зависят. Соединение двух моделей --- предмет отдельной работы.
 
 \begin{figure}[htbp]
 \centering
@@ -313,7 +283,7 @@ VoltDB & Р & N & k-safety партиций & порядок по партици
 
 \subsection{Экспериментальная проверка на стендах}\label{sec:experiment}
 
-Признак считается наблюдаемым, если его значение восстанавливается не по документации, а запросами к работающей системе. Такая проверка проведена для пяти систем табл.~\ref{tab:profiles}: CockroachDB, YugabyteDB, TiDB, PostgreSQL~+~Citus и MySQL~Cluster. Остальные пять локально не поднимаются: четыре --- закрытые или облачные, MySQL~+~Vitess требует отдельного кластера. Каждый стенд собирался заново в контейнерах (по три ноды у систем с Raft). Значения признаков К2--К7 восстанавливались кодом: топология и размещение реплик --- из системных каталогов, источник порядка --- по виду метки времени (гибридные часы либо метка, выданная PD), изоляция --- поведенческими тестами (write-skew и неповторяющееся чтение). Затем во время точечной нагрузки ноде отправлялся SIGKILL и измерялись доступность чтения и записи. Скрипты, конфигурации стендов и сырые результаты опубликованы~\cite{practice}.
+Признак считается наблюдаемым, если его значение восстанавливается не по документации, а запросами к работающей системе. Такая проверка проведена для пяти систем табл.~\ref{tab:profiles}: CockroachDB, YugabyteDB, TiDB, PostgreSQL~+~Citus и MySQL~Cluster. Остальные пять локально не поднимаются: четыре --- закрытые или облачные, MySQL~+~Vitess требует отдельного кластера. Каждый стенд собирался заново в контейнерах (по три ноды у систем с Raft). Значения признаков К2--К7 восстанавливались кодом: топология и размещение реплик --- из системных каталогов, источник порядка --- по виду метки времени (гибридные часы либо метка, выданная PD), изоляция --- поведенческими тестами (write-skew и неповторяющееся чтение). Затем во время точечной нагрузки ноде отправлялся SIGKILL и измерялись доступность чтения и записи. Скрипты, конфигурации стендов и сырые результаты опубликованы~[\cite{practice}].
 
 \begin{table*}[t]
 \caption{Гипотезы, проверенные на стендах}\label{tab:hypotheses}
@@ -360,69 +330,69 @@ VoltDB & Р & N & k-safety партиций & порядок по партици
 
 \begin{thebibliography}{99}
 
-\bibitem{levin}\label{bib:levin} Левин А.~О. Исследование и разработка проекта процессной информационной системы управления цепями поставок (часть~1) // Корпоративные информационные системы : [сайт]. 2018. Вып.~3. URL: \srcurl{https://\allowbreak corpinfosys.\allowbreak ru/\allowbreak archive/\allowbreak 2018/\allowbreak issue-\allowbreak 3/\allowbreak 104-\allowbreak 2018-\allowbreak 3-\allowbreak scm} (дата обращения: 12.10.2026).
+\bibitem{levin} Левин А.~О. Исследование и разработка проекта процессной информационной системы управления цепями поставок (часть~1) // Корпоративные информационные системы : [сайт]. 2018. Вып.~3. URL: \srcurl{https://\allowbreak corpinfosys.\allowbreak ru/\allowbreak archive/\allowbreak 2018/\allowbreak issue-\allowbreak 3/\allowbreak 104-\allowbreak 2018-\allowbreak 3-\allowbreak scm} (дата обращения: 12.10.2026).
 
-\bibitem{misissearch}\label{bib:misissearch} МИСиС: Технология семантического быстрого поиска по специализированным базам данных // TAdviser : [сайт] --- портал о корпоративном и государственном ИТ. URL: \srcurl{https://\allowbreak www.\allowbreak tadviser.\allowbreak ru/\allowbreak index.\allowbreak php/\allowbreak Продукт:МИСиС:\textbackslash{}\_\allowbreak Технология\textbackslash{}\_\allowbreak семантического\textbackslash{}\_\allowbreak быстрого\textbackslash{}\_\allowbreak поиска\textbackslash{}\_\allowbreak по\textbackslash{}\_\allowbreak специализированным\textbackslash{}\_\allowbreak базам\textbackslash{}\_\allowbreak данных} (дата обращения: 12.10.2026).
+\bibitem{misissearch} МИСиС: Технология семантического быстрого поиска по специализированным базам данных // TAdviser : [сайт] --- портал о корпоративном и государственном ИТ. URL: \srcurl{https://\allowbreak www.\allowbreak tadviser.\allowbreak ru/\allowbreak index.\allowbreak php/\allowbreak Продукт:МИСиС:\textbackslash{}\_\allowbreak Технология\textbackslash{}\_\allowbreak семантического\textbackslash{}\_\allowbreak быстрого\textbackslash{}\_\allowbreak поиска\textbackslash{}\_\allowbreak по\textbackslash{}\_\allowbreak специализированным\textbackslash{}\_\allowbreak базам\textbackslash{}\_\allowbreak данных} (дата обращения: 12.10.2026).
 
-\bibitem{aslett}\label{bib:aslett} Aslett M. How Will The Database Incumbents Respond To NoSQL And NewSQL? // The 451 Group : [сайт]. 2011. URL: \srcurl{https://\allowbreak blogs.\allowbreak the451group.\allowbreak com/\allowbreak information\_\allowbreak management/\allowbreak 2011/\allowbreak 04/\allowbreak 15/\allowbreak nosql-\allowbreak newsql-\allowbreak and-\allowbreak beyond/} (дата обращения: 11.10.2026).
+\bibitem{aslett} Aslett M. How Will The Database Incumbents Respond To NoSQL And NewSQL? // The 451 Group : [сайт]. 2011. URL: \srcurl{https://\allowbreak blogs.\allowbreak the451group.\allowbreak com/\allowbreak information\_\allowbreak management/\allowbreak 2011/\allowbreak 04/\allowbreak 15/\allowbreak nosql-\allowbreak newsql-\allowbreak and-\allowbreak beyond/} (дата обращения: 11.10.2026).
 
-\bibitem{codd}\label{bib:codd} Codd E.~F. A Relational Model of Data for Large Shared Data Banks // Communications of the ACM. 1970. Vol.~13, No.~6. P.~377--387.
+\bibitem{codd} Codd E.~F. A Relational Model of Data for Large Shared Data Banks // Communications of the ACM. 1970. Vol.~13, No.~6. P.~377--387.
 
-\bibitem{elmasri}\label{bib:elmasri} Elmasri R., Navathe S.~B. Fundamentals of Database Systems. 7th ed. Boston: Pearson, 2016. 1200~p.
+\bibitem{elmasri} Elmasri R., Navathe S.~B. Fundamentals of Database Systems. 7th ed. Boston: Pearson, 2016. 1200~p.
 
-\bibitem{date}\label{bib:date} Date C.~J. An Introduction to Database Systems. 8th ed. Boston: Pearson, 2004. 1040~p.
+\bibitem{date} Date C.~J. An Introduction to Database Systems. 8th ed. Boston: Pearson, 2004. 1040~p.
 
-\bibitem{ozsu}\label{bib:ozsu} \"Ozsu M.~T., Valduriez P. Principles of Distributed Database Systems. 4th ed. Cham: Springer, 2020. 674~p.
+\bibitem{ozsu} \"Ozsu M.~T., Valduriez P. Principles of Distributed Database Systems. 4th ed. Cham: Springer, 2020. 674~p.
 
-\bibitem{stonebraker2005}\label{bib:stonebraker2005} Stonebraker M., \c{C}etintemel U. ``One Size Fits All'': An Idea Whose Time Has Come and Gone // Proc. 21st International Conference on Data Engineering (ICDE). IEEE, 2005. P.~2--11.
+\bibitem{stonebraker2005} Stonebraker M., \c{C}etintemel U. ``One Size Fits All'': An Idea Whose Time Has Come and Gone // Proc. 21st International Conference on Data Engineering (ICDE). IEEE, 2005. P.~2--11.
 
-\bibitem{stonebraker2012}\label{bib:stonebraker2012} Stonebraker M. New Opportunities for New SQL // Communications of the ACM. 2012. Vol.~55, No.~11. P.~10.
+\bibitem{stonebraker2012} Stonebraker M. New Opportunities for New SQL // Communications of the ACM. 2012. Vol.~55, No.~11. P.~10.
 
-\bibitem{grolinger}\label{bib:grolinger} Grolinger K. et al. Data Management in Cloud Environments: NoSQL and NewSQL Data Stores // Journal of Cloud Computing: Advances, Systems and Applications. 2013. Vol.~2, Art.~22.
+\bibitem{grolinger} Grolinger K. et al. Data Management in Cloud Environments: NoSQL and NewSQL Data Stores // Journal of Cloud Computing: Advances, Systems and Applications. 2013. Vol.~2, Art.~22.
 
-\bibitem{oliveira}\label{bib:oliveira} Oliveira J., Bernardino J. NewSQL Databases: MemSQL and VoltDB Experimental Evaluation // Proc. 9th International Joint Conference on Knowledge Discovery, Knowledge Engineering and Knowledge Management (KEOD). SCITEPRESS, 2017. P.~276--281. DOI: 10.5220/0006518902760281.
+\bibitem{oliveira} Oliveira J., Bernardino J. NewSQL Databases: MemSQL and VoltDB Experimental Evaluation // Proc. 9th International Joint Conference on Knowledge Discovery, Knowledge Engineering and Knowledge Management (KEOD). SCITEPRESS, 2017. P.~276--281. DOI: 10.5220/0006518902760281.
 
-\bibitem{pavlo}\label{bib:pavlo} Pavlo A., Aslett M. What's Really New with NewSQL? // ACM SIGMOD Record. 2016. Vol.~45, No.~2. P.~45--55. DOI: 10.1145/3003665.3003674.
+\bibitem{pavlo} Pavlo A., Aslett M. What's Really New with NewSQL? // ACM SIGMOD Record. 2016. Vol.~45, No.~2. P.~45--55. DOI: 10.1145/3003665.3003674.
 
-\bibitem{dbengines}\label{bib:dbengines} DB-Engines Ranking of Database Management Systems // DB-Engines : [сайт]. URL: \srcurl{https://\allowbreak db-\allowbreak engines.\allowbreak com/\allowbreak en/\allowbreak ranking} (дата обращения: 11.10.2026).
+\bibitem{dbengines} DB-Engines Ranking of Database Management Systems // DB-Engines : [сайт]. URL: \srcurl{https://\allowbreak db-\allowbreak engines.\allowbreak com/\allowbreak en/\allowbreak ranking} (дата обращения: 11.10.2026).
 
-\bibitem{sobol}\label{bib:sobol} Соболь А.~С. Построение и адаптация NewSQL СУБД в частном «облаке» // Актуальные проблемы авиации и космонавтики. 2013. Т.~14, №~4 (раздел «Информационные технологии»).
+\bibitem{sobol} Соболь А.~С. Построение и адаптация NewSQL СУБД в частном «облаке» // Актуальные проблемы авиации и космонавтики. 2013. Т.~14, №~4 (раздел «Информационные технологии»).
 
-\bibitem{citus}\label{bib:citus} Citus Data. Documentation: Distributed PostgreSQL // Citus Data : [сайт]. URL: \srcurl{https://\allowbreak docs.\allowbreak citusdata.\allowbreak com} (дата обращения: 11.10.2026).
+\bibitem{citus} Citus Data. Documentation: Distributed PostgreSQL // Citus Data : [сайт]. URL: \srcurl{https://\allowbreak docs.\allowbreak citusdata.\allowbreak com} (дата обращения: 11.10.2026).
 
-\bibitem{vitess}\label{bib:vitess} Vitess: Scalable MySQL Clustering. Documentation // Vitess : [сайт]. URL: \srcurl{https://\allowbreak vitess.\allowbreak io/\allowbreak docs/} (дата обращения: 11.10.2026).
+\bibitem{vitess} Vitess: Scalable MySQL Clustering. Documentation // Vitess : [сайт]. URL: \srcurl{https://\allowbreak vitess.\allowbreak io/\allowbreak docs/} (дата обращения: 11.10.2026).
 
-\bibitem{aurora}\label{bib:aurora} Verbitski A. et al. Amazon Aurora: Design Considerations for High Throughput Cloud-Native Relational Databases // Proc. ACM SIGMOD International Conference on Management of Data. 2017. P.~1041--1052.
+\bibitem{aurora} Verbitski A. et al. Amazon Aurora: Design Considerations for High Throughput Cloud-Native Relational Databases // Proc. ACM SIGMOD International Conference on Management of Data. 2017. P.~1041--1052.
 
-\bibitem{spanner}\label{bib:spanner} Corbett J.~C. et al. Spanner: Google's Globally-Distributed Database // Proc. 10th USENIX Symposium on Operating Systems Design and Implementation (OSDI). 2012. P.~251--264.
+\bibitem{spanner} Corbett J.~C. et al. Spanner: Google's Globally-Distributed Database // Proc. 10th USENIX Symposium on Operating Systems Design and Implementation (OSDI). 2012. P.~251--264.
 
-\bibitem{kleppmann}\label{bib:kleppmann} Клеппман М. Высоконагруженные приложения. Программирование, масштабирование, поддержка. СПб.: Питер, 2018. 640~с. (Kleppmann M. Designing Data-Intensive Applications. O'Reilly Media, 2017.)
+\bibitem{kleppmann} Клеппман М. Высоконагруженные приложения. Программирование, масштабирование, поддержка. СПб.: Питер, 2018. 640~с. (Kleppmann M. Designing Data-Intensive Applications. O'Reilly Media, 2017.)
 
-\bibitem{kik_alekseev}\label{bib:kik_alekseev} Алексеев, Л.~Е. Распознавание самокатов в реальном времени с помощью YOLO: сравнительный анализ YOLOv10, YOLOv11 / Л.~Е. Алексеев // Искусственный интеллект в промышленных, коммерческих, медицинских и финансовых приложениях : сборник статей научно-технологического семинара кафедры «Инженерной кибернетики». Вып. 3. --- Москва, 26--27 декабря 2024~г. --- М. : Национальный исследовательский технологический университет «МИСИС», 2025. С.~5--8.
+\bibitem{kik_alekseev} Алексеев, Л.~Е. Распознавание самокатов в реальном времени с помощью YOLO: сравнительный анализ YOLOv10, YOLOv11 / Л.~Е. Алексеев // Искусственный интеллект в промышленных, коммерческих, медицинских и финансовых приложениях : сборник статей научно-технологического семинара кафедры «Инженерной кибернетики». Вып. 3. --- Москва, 26--27 декабря 2024~г. --- М. : Национальный исследовательский технологический университет «МИСИС», 2025. С.~5--8.
 
-\bibitem{kik_andronov}\label{bib:kik_andronov} Андронов, К.~В. Сравнение и анализ моделей FCN и DeepLabV3 в задаче семантической сегментации объектов городской улицы / К.~В. Андронов // Искусственный интеллект в промышленных, коммерческих, медицинских и финансовых приложениях : сборник статей научно-технологического семинара кафедры «Инженерной кибернетики». Вып. 3. --- Москва, 26--27 декабря 2024~г. --- М. : Национальный исследовательский технологический университет «МИСИС», 2025. С.~9--13.
+\bibitem{kik_andronov} Андронов, К.~В. Сравнение и анализ моделей FCN и DeepLabV3 в задаче семантической сегментации объектов городской улицы / К.~В. Андронов // Искусственный интеллект в промышленных, коммерческих, медицинских и финансовых приложениях : сборник статей научно-технологического семинара кафедры «Инженерной кибернетики». Вып. 3. --- Москва, 26--27 декабря 2024~г. --- М. : Национальный исследовательский технологический университет «МИСИС», 2025. С.~9--13.
 
-\bibitem{kik_ivanov}\label{bib:kik_ivanov} Иванов, С.~О. Использование нейронных сетей для определения сгенерированных изображений / С.~О. Иванов // Искусственный интеллект в промышленных, коммерческих, медицинских и финансовых приложениях : сборник статей научно-технологического семинара кафедры «Инженерной кибернетики». Вып. 3. --- Москва, 26--27 декабря 2024~г. --- М. : Национальный исследовательский технологический университет «МИСИС», 2025. С.~67--71.
+\bibitem{kik_ivanov} Иванов, С.~О. Использование нейронных сетей для определения сгенерированных изображений / С.~О. Иванов // Искусственный интеллект в промышленных, коммерческих, медицинских и финансовых приложениях : сборник статей научно-технологического семинара кафедры «Инженерной кибернетики». Вып. 3. --- Москва, 26--27 декабря 2024~г. --- М. : Национальный исследовательский технологический университет «МИСИС», 2025. С.~67--71.
 
-\bibitem{nickerson}\label{bib:nickerson} Nickerson R.~C., Varshney U., Muntermann J. A method for taxonomy development and its application in information systems // European Journal of Information Systems. 2013. Vol.~22, No.~3. P.~336--359. DOI: 10.1057/ejis.2012.26.
+\bibitem{nickerson} Nickerson R.~C., Varshney U., Muntermann J. A method for taxonomy development and its application in information systems // European Journal of Information Systems. 2013. Vol.~22, No.~3. P.~336--359. DOI: 10.1057/ejis.2012.26.
 
-\bibitem{cattell}\label{bib:cattell} Cattell R. Scalable SQL and NoSQL Data Stores // ACM SIGMOD Record. 2011. Vol.~39, No.~4. P.~12--27. DOI: 10.1145/1626215.1626219.
+\bibitem{cattell} Cattell R. Scalable SQL and NoSQL Data Stores // ACM SIGMOD Record. 2011. Vol.~39, No.~4. P.~12--27. DOI: 10.1145/1626215.1626219.
 
-\bibitem{endofera}\label{bib:endofera} Stonebraker M., Madden S., Abadi D.~J. et al. The End of an Architectural Era (It's Time for a Complete Rewrite) // Proceedings of the 33rd International Conference on Very Large Data Bases (VLDB). 2007. P.~1150--1160.
+\bibitem{endofera} Stonebraker M., Madden S., Abadi D.~J. et al. The End of an Architectural Era (It's Time for a Complete Rewrite) // Proceedings of the 33rd International Conference on Very Large Data Bases (VLDB). 2007. P.~1150--1160.
 
-\bibitem{abadi}\label{bib:abadi} Abadi D.~J. Consistency Tradeoffs in Modern Distributed Database System Design: Cap Is Only Part of the Story // Computer. 2012. Vol.~45, No.~2. P.~37--44. DOI: 10.1109/MC.2012.33.
+\bibitem{abadi} Abadi D.~J. Consistency Tradeoffs in Modern Distributed Database System Design: Cap Is Only Part of the Story // Computer. 2012. Vol.~45, No.~2. P.~37--44. DOI: 10.1109/MC.2012.33.
 
-\bibitem{bailis}\label{bib:bailis} Bailis P., Davidson A., Fekete A. et al. Highly Available Transactions: Virtues and Limitations // Proceedings of the VLDB Endowment. 2013. Vol.~7, No.~3. P.~181--192.
+\bibitem{bailis} Bailis P., Davidson A., Fekete A. et al. Highly Available Transactions: Virtues and Limitations // Proceedings of the VLDB Endowment. 2013. Vol.~7, No.~3. P.~181--192.
 
-\bibitem{crdb}\label{bib:crdb} Taft R. et al. CockroachDB: The Resilient Geo-Distributed SQL Database // Proc. ACM SIGMOD International Conference on Management of Data. 2020. P.~1493--1509.
+\bibitem{crdb} Taft R. et al. CockroachDB: The Resilient Geo-Distributed SQL Database // Proc. ACM SIGMOD International Conference on Management of Data. 2020. P.~1493--1509.
 
-\bibitem{tidb}\label{bib:tidb} Huang D. et al. TiDB: A Raft-based HTAP Database // Proceedings of the VLDB Endowment. 2020. Vol.~13, No.~12. P.~3072--3084.
+\bibitem{tidb} Huang D. et al. TiDB: A Raft-based HTAP Database // Proceedings of the VLDB Endowment. 2020. Vol.~13, No.~12. P.~3072--3084.
 
-\bibitem{yugabyte}\label{bib:yugabyte} YugabyteDB Documentation. Architecture // Yugabyte : [сайт]. URL: \srcurl{https://\allowbreak docs.\allowbreak yugabyte.\allowbreak com/\allowbreak stable/\allowbreak architecture/} (дата обращения: 11.10.2026).
+\bibitem{yugabyte} YugabyteDB Documentation. Architecture // Yugabyte : [сайт]. URL: \srcurl{https://\allowbreak docs.\allowbreak yugabyte.\allowbreak com/\allowbreak stable/\allowbreak architecture/} (дата обращения: 11.10.2026).
 
-\bibitem{soloviev}\label{bib:soloviev} Соловьев А.~В., Кожевникова Д.~С. Моделирование распределенных СУБД с помощью теории массового обслуживания // Труды Института системного анализа Российской академии наук. 2026. Т.~76, №~2. С.~56--66. DOI: 10.14357/20790279260206. EDN: MFWSFO.
+\bibitem{soloviev} Соловьев А.~В., Кожевникова Д.~С. Моделирование распределенных СУБД с помощью теории массового обслуживания // Труды Института системного анализа Российской академии наук. 2026. Т.~76, №~2. С.~56--66. DOI: 10.14357/20790279260206. EDN: MFWSFO.
 
-\bibitem{practice}\label{bib:practice} Практикум: стенды распределённых SQL-СУБД и проверка профилей кодом // GitHub : [сайт]. 2026. URL. \srcurl{https://\allowbreak github.\allowbreak com/\allowbreak K-\allowbreak s2/\allowbreak misis-\allowbreak article-\allowbreak newsql-\allowbreak classification/\allowbreak tree/\allowbreak main/\allowbreak practice} (дата обращения: 21.12.2026).
+\bibitem{practice} Практикум: стенды распределённых SQL-СУБД и проверка профилей кодом // GitHub : [сайт]. 2026. URL. \srcurl{https://\allowbreak github.\allowbreak com/\allowbreak K-\allowbreak s2/\allowbreak misis-\allowbreak article-\allowbreak newsql-\allowbreak classification/\allowbreak tree/\allowbreak main/\allowbreak practice} (дата обращения: 21.12.2026).
 
 \end{thebibliography}
 
