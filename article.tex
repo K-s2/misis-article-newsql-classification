@@ -29,6 +29,7 @@
   \else
     \edef\cite@n{\expandafter\expandafter\expandafter\@firstoftwo\csname r@bib:#1\endcsname}%
   \fi
+  \typeout{CITEDBG key=#1 n=\cite@n prev=\cite@prev start=\cite@start}%
   \ifx\cite@prev\relax
     \def\cite@start{\cite@n}\edef\cite@prev{\cite@n}%
   \else
