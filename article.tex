@@ -27,7 +27,7 @@
   \expandafter\ifx\csname r@bib:#1\endcsname\relax
     \G@refundefinedtrue\def\cite@n{0}%
   \else
-    \edef\cite@n{\expandafter\@car\csname r@bib:#1\endcsname\@nil}%
+    \edef\cite@n{\expandafter\expandafter\expandafter\@firstoftwo\csname r@bib:#1\endcsname}%
   \fi
   \ifx\cite@prev\relax
     \def\cite@start{\cite@n}\edef\cite@prev{\cite@n}%
